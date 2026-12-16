@@ -1,6 +1,7 @@
 const express = require("express")
 const cookieParser = require("cookie-parser")
 const cors = require("cors")
+const path = require("node:path")
 
 const app = express()
 
@@ -35,5 +36,19 @@ const voiceInterviewRouter = require("./routes/voiceInterview.routes")
 app.use("/api/auth",           authRouter)
 app.use("/api/interview",      interviewRouter)
 app.use("/api/voice-interview", voiceInterviewRouter)
+
+if (app.get("env") === "production") {
+    const frontendDist = path.resolve(__dirname, "../../frontend/dist")
+
+    app.use("/api", (_req, res) => res.status(404).json({ message: "API route not found." }))
+    app.use(express.static(frontendDist))
+
+    app.get("/{*path}", (req, res, next) => {
+        if (!req.accepts("html") || req.path.startsWith("/assets/") || path.extname(req.path)) {
+            return next()
+        }
+        res.sendFile(path.join(frontendDist, "index.html"))
+    })
+}
 
 module.exports = app
